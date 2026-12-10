@@ -227,14 +227,30 @@
         }
     </style>
 
-    <!-- Manual Pixel Config (Event naam aur setting yahin se badlo) -->
+    <!-- Manual Pixel Config (Yahan se ID, button event aur extra manual events manage karein) -->
     <script>
         const PIXEL_CONFIG = {
-            pixelId: '1682248246879497',
-            buttonEventName: 'Lead', // Jaise: 'Lead', 'Subscribe', 'Contact', ya koi custom naam
+            pixelId: '1096098576358082',
+            buttonEventName: 'Lead', // Jaise: 'Lead', 'Subscribe', 'Contact', ya custom event naam
             isCustomEvent: false,    // true = trackCustom, false = standard track
-            enableButtonClick: true  // true = Telegram button click par event fire hoga
+            enableButtonClick: true, // true = Telegram button click par event fire hoga
+            // Extra manual events (page load par ya button click par chalane ke liye)
+            extraEvents: [
+                // Example: { name: 'ViewContent', isCustom: false, trigger: 'load', params: {} }
+                // Example: { name: 'TelegramClickCustom', isCustom: true, trigger: 'click', params: {} }
+            ]
         };
+
+        // Helper function: Kisi bhi event ko manually call karne ke liye
+        function fireManualPixelEvent(eventName, isCustom = false, params = {}) {
+            if (typeof fbq !== 'function' || !eventName) return;
+            const method = isCustom ? 'trackCustom' : 'track';
+            if (params && Object.keys(params).length > 0) {
+                fbq(method, eventName, params);
+            } else {
+                fbq(method, eventName);
+            }
+        }
     </script>
 
     <!-- Meta Pixel Code -->
@@ -251,7 +267,7 @@
         fbq('track', 'PageView');
     </script>
     <noscript><img height="1" width="1" style="display:none"
-        src="https://www.facebook.com/tr?id=1682248246879497&ev=PageView&noscript=1"
+        src="https://www.facebook.com/tr?id=1096098576358082&ev=PageView&noscript=1"
     /></noscript>
     <!-- End Meta Pixel Code -->
 </head>
@@ -329,20 +345,28 @@
         </div>
     </div>
 
-    <!-- Telegram Button Click Event Listener -->
+    <!-- Pixel Events Listener -->
     <script>
         (function () {
+            const extra = Array.isArray(PIXEL_CONFIG.extraEvents) ? PIXEL_CONFIG.extraEvents : [];
+
+            // Page load par chalne wale extra manual events
+            extra
+                .filter(ev => ev && ev.trigger === 'load' && ev.name)
+                .forEach(ev => fireManualPixelEvent(ev.name, Boolean(ev.isCustom), ev.params || {}));
+
+            // Telegram button click events
             const joinBtn = document.getElementById('telegram-join-btn');
-            if (!joinBtn || !PIXEL_CONFIG.enableButtonClick) return;
+            if (!joinBtn) return;
 
             joinBtn.addEventListener('click', function () {
-                if (typeof fbq !== 'function' || !PIXEL_CONFIG.buttonEventName) return;
-
-                if (PIXEL_CONFIG.isCustomEvent) {
-                    fbq('trackCustom', PIXEL_CONFIG.buttonEventName);
-                } else {
-                    fbq('track', PIXEL_CONFIG.buttonEventName);
+                if (PIXEL_CONFIG.enableButtonClick && PIXEL_CONFIG.buttonEventName) {
+                    fireManualPixelEvent(PIXEL_CONFIG.buttonEventName, Boolean(PIXEL_CONFIG.isCustomEvent));
                 }
+
+                extra
+                    .filter(ev => ev && ev.trigger === 'click' && ev.name)
+                    .forEach(ev => fireManualPixelEvent(ev.name, Boolean(ev.isCustom), ev.params || {}));
             });
         })();
     </script>
