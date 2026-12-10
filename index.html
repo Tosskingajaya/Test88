@@ -227,35 +227,28 @@
         }
     </style>
 
-    <!-- Manual Pixel Config (Pixel ID: 1096098576358082) -->
+    <!-- Meta Pixel Setup -->
     <script>
-        const PIXEL_ID = '1096098576358082';
-
         const PIXEL_CONFIG = {
-            pixelId: PIXEL_ID,
-            buttonEventName: 'Lead', // Jaise: 'Lead', 'Subscribe', 'Contact', ya custom naam
-            isCustomEvent: false,    // true = trackCustom, false = standard track
-            enableButtonClick: true, // true = Telegram button click par event fire hoga
-            // Extra manual events add karne ke liye:
-            extraEvents: [
-                // { name: 'ViewContent', isCustom: false, trigger: 'load', params: {} },
-                // { name: 'JoinClick', isCustom: true, trigger: 'click', params: {} }
+            pixelId: '1096098576358082',
+            buttonEventName: 'Lead', // Button click par kaunsa event bhejna hai (e.g. 'Lead', 'Subscribe', 'Contact')
+            isCustomEvent: false,    // false = fbq('track', ...), true = fbq('trackCustom', ...)
+            enableButtonClick: true,
+            manualEvents: [
+                // Yahan apne hisaab se manual events add karein:
+                // { name: 'Subscribe', isCustom: false, on: 'click' },
+                // { name: 'CustomJoin', isCustom: true, on: 'click' },
+                // { name: 'ViewContent', isCustom: false, on: 'load' }
             ]
         };
 
-        // Manual event bhejne ka function
-        function sendManualEvent(eventName, isCustom = false, params = {}) {
+        function triggerPixelEvent(eventName, isCustom) {
             if (typeof fbq !== 'function' || !eventName) return;
-            const method = isCustom ? 'trackCustom' : 'track';
-            if (params && Object.keys(params).length > 0) {
-                fbq(method, eventName, params);
-            } else {
-                fbq(method, eventName);
-            }
+            fbq(isCustom ? 'trackCustom' : 'track', eventName);
         }
     </script>
 
-    <!-- Meta Pixel Code -->
+    <!-- Meta Pixel Base Code -->
     <script>
         !function(f,b,e,v,n,t,s)
         {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
@@ -271,7 +264,7 @@
     <noscript><img height="1" width="1" style="display:none"
         src="https://www.facebook.com/tr?id=1096098576358082&ev=PageView&noscript=1"
     /></noscript>
-    <!-- End Meta Pixel Code -->
+    <!-- End Meta Pixel Base Code -->
 </head>
 <body>
 
@@ -347,31 +340,22 @@
         </div>
     </div>
 
-    <!-- Pixel Event Listener -->
+    <!-- Manual Event Trigger Script -->
     <script>
         (function () {
-            const extra = Array.isArray(PIXEL_CONFIG.extraEvents) ? PIXEL_CONFIG.extraEvents : [];
+            const events = Array.isArray(PIXEL_CONFIG.manualEvents) ? PIXEL_CONFIG.manualEvents : [];
 
-            // Page load par chalne wale manual events
-            extra
-                .filter(ev => ev && ev.trigger === 'load' && ev.name)
-                .forEach(ev => sendManualEvent(ev.name, Boolean(ev.isCustom), ev.params || {}));
+            events
+                .filter(ev => ev && ev.on === 'load' && ev.name)
+                .forEach(ev => triggerPixelEvent(ev.name, Boolean(ev.isCustom)));
 
-            // Telegram join button click events
-            const joinBtn = document.getElementById('telegram-join-btn');
-            if (!joinBtn) return;
+            const btn = document.getElementById('telegram-join-btn');
+            if (!btn) return;
 
-            joinBtn.addEventListener('click', function () {
+            btn.addEventListener('click', function () {
                 if (PIXEL_CONFIG.enableButtonClick && PIXEL_CONFIG.buttonEventName) {
-                    sendManualEvent(PIXEL_CONFIG.buttonEventName, Boolean(PIXEL_CONFIG.isCustomEvent));
+                    triggerPixelEvent(PIXEL_CONFIG.buttonEventName, Boolean(PIXEL_CONFIG.isCustomEvent));
                 }
 
-                extra
-                    .filter(ev => ev && ev.trigger === 'click' && ev.name)
-                    .forEach(ev => sendManualEvent(ev.name, Boolean(ev.isCustom), ev.params || {}));
-            });
-        })();
-    </script>
-
-</body>
-</html>
+                events
+                    .filter(ev => ev &&
